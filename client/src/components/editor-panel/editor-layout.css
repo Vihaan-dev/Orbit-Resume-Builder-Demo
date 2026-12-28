@@ -1462,3 +1462,32 @@ body {
     font-size: 0.75rem;
     line-height: 1.45;
 }
+
+.orbit-guide-card {
+    margin: 0.25rem 0.2rem 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #dce3ff;
+    border-radius: 0.7rem;
+    background: #f0f3ff;
+    color: #27365c;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.orbit-guide-eyebrow {
+    margin-bottom: 0.35rem;
+    color: #5263aa;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.orbit-guide-card p { margin: 0.4rem 0; }
+.orbit-guide-card .orbit-guide-action { color: #354ac5; font-weight: 700; padding-left: 0; }
+.orbit-guide-card .orbit-guide-sample {
+    padding: 0.5rem;
+    background: #fff;
+    border-radius: 0.4rem;
+    overflow-wrap: anywhere;
+}

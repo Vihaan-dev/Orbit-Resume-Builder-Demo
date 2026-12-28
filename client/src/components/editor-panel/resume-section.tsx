@@ -24,6 +24,7 @@ import {
 } from '@dnd-kit/sortable'
 import { ChevronDown, ChevronUp, Pencil, GripHorizontal } from 'lucide-react'
 import ProjectModal from './modals/ProjectModal'
+import { SAMPLE_PROJECT_PROMPT } from '../../lib/demoGuide'
 import GithubModal from './modals/GithubModal'
 import type { Project, Repo } from '../../types/editor-panel/repos'
 import GithubAuthModal from './modals/GithubAuthModal'
@@ -35,6 +36,7 @@ interface ResumeSectionProps {
     profileDefaults?: Resume['profileDefaults']
     itemLabel: string
     onSectionCollapse: (sectionId: string) => void
+    onProjectAdded: () => void
     onEntriesChanged: (sectionId: string, entries: LocalEntry[]) => void
     onEntryExpanded: (sectionId: string, entryId: string) => void
     onEntryUpdated: (sectionId: string, entry: SectionEntry) => void
@@ -49,6 +51,7 @@ const ResumeSection = ({
     profileDefaults,
     itemLabel,
     onSectionCollapse,
+    onProjectAdded,
     onEntriesChanged,
     onEntryExpanded,
     onEntryUpdated,
@@ -77,13 +80,16 @@ const ResumeSection = ({
 
     const handleEntryAdd = async () => {
         try {
-            const newEntry = await addEntry(resumeId, section.id)
+            const isDemoProject = import.meta.env.VITE_ORBIT_DEMO === 'true'
+                && section.sectionType.key === 'key_projects'
+            const newEntry = await addEntry(resumeId, section.id, isDemoProject ? SAMPLE_PROJECT_PROMPT : '')
             const localEntry: LocalEntry = {
                 ...toLocalEntry(newEntry),
                 isCollapsed: false,
             }
             onEntryExpanded(section.id, localEntry.id)
             onEntriesChanged(section.id, [...section.entries, localEntry])
+            if (isDemoProject) onProjectAdded()
         } catch (err) {
             console.error('[ResumeSection] addEntry failed:', err)
         }

@@ -9,6 +9,7 @@ import {
 } from '@dnd-kit/sortable'
 import './editor-layout.css'
 import { Pencil } from 'lucide-react'
+import { SAMPLE_PROJECT_PROMPT } from '../../lib/demoGuide'
 import type { Resume, SectionEntry } from '../../types/resume'
 import type {
     LocalSection,
@@ -35,7 +36,7 @@ const ITEM_LABELS: Record<string, string> = {
     scholastic_achievements: 'Achievement',
 }
 
-const SAMPLE_PROJECT_PROMPT = 'Built a React and Django library dashboard that lets staff search inventory and view weekly borrowing reports. Added CSV export and tested the API with 50 sample records.'
+
 
 function getItemLabel(sectionTypeKey: string): string {
     return ITEM_LABELS[sectionTypeKey] ?? sectionTypeKey
@@ -91,6 +92,7 @@ const EditorPanel = ({
     const sectionResumeId = useRef(resume.id)
     const lastOpenedEntryBySection = useRef(new Map<string, string>())
     const [copyStatus, setCopyStatus] = useState('')
+    const [guideStep, setGuideStep] = useState<'start' | 'projects' | 'added'>('start')
     const [fileName, setFileName] = useState(resume.title)
     const [isSectionReorderEnabled, setSectionReorderEnabled] = useState(false)
 
@@ -301,6 +303,9 @@ const EditorPanel = ({
     }
 
     const navigateToSection = (id: string) => {
+        if (sections.find((section) => section.id === id)?.sectionType.key === 'key_projects') {
+            setGuideStep((step) => step === 'added' ? step : 'projects')
+        }
         setSections((previous) => previous.map((section) => ({
             ...section,
             isCollapsed: section.id !== id,
@@ -318,6 +323,35 @@ const EditorPanel = ({
             {import.meta.env.VITE_ORBIT_DEMO === 'true' && (
                 <aside className="orbit-section-sidebar">
                     <nav aria-label="Resume sections">
+                        <div className="orbit-guide-card">
+                            <div className="orbit-guide-eyebrow">Quick tour</div>
+                            {guideStep === 'start' && <>
+                                <strong>Try adding a project</strong>
+                                <p>Open Key Projects to explore the editor.</p>
+                                <button type="button" className="orbit-guide-action" onClick={() => {
+                                    const project = sections.find((section) => section.sectionType.key === 'key_projects')
+                                    if (project) navigateToSection(project.id)
+                                }}>Open Key Projects →</button>
+                            </>}
+                            {guideStep === 'projects' && <>
+                                <strong>Add a project</strong>
+                                <p>Choose + Add Project, then Create Manually. We’ll provide sample notes.</p>
+                            </>}
+                            {guideStep === 'added' && <>
+                                <strong>Try the sample prompt</strong>
+                                <p>Edit the prefilled notes in your new project, then select Generate.</p>
+                                <p className="orbit-guide-sample">{SAMPLE_PROJECT_PROMPT}</p>
+                                <button type="button" onClick={async () => {
+                                    try {
+                                        await navigator.clipboard.writeText(SAMPLE_PROJECT_PROMPT)
+                                        setCopyStatus('Copied')
+                                    } catch {
+                                        setCopyStatus('Select the text to copy it.')
+                                    }
+                                }}>Copy prompt</button>
+                                <span role="status">{copyStatus}</span>
+                            </>}
+                        </div>
                         <div className="orbit-sidebar-heading">Sections</div>
                         {sections.map((section) => (
                             <button key={section.id} type="button"
@@ -326,19 +360,7 @@ const EditorPanel = ({
                                 {section.sectionType.displayName}
                             </button>
                         ))}
-                        <details className="orbit-sample-prompt">
-                            <summary>Sample project prompt</summary>
-                            <p>{SAMPLE_PROJECT_PROMPT}</p>
-                            <button type="button" onClick={async () => {
-                                try {
-                                    await navigator.clipboard.writeText(SAMPLE_PROJECT_PROMPT)
-                                    setCopyStatus('Copied')
-                                } catch {
-                                    setCopyStatus('Select the text to copy it.')
-                                }
-                            }}>Copy prompt</button>
-                            <span role="status">{copyStatus}</span>
-                        </details>
+
                     </nav>
                 </aside>
             )}
@@ -414,7 +436,13 @@ const EditorPanel = ({
                                 itemLabel={getItemLabel(
                                     section.sectionType.key
                                 )}
-                                onSectionCollapse={handleSectionCollapse}
+                                onSectionCollapse={(id) => {
+                                    if (section.sectionType.key === 'key_projects' && section.isCollapsed) {
+                                        setGuideStep((step) => step === 'added' ? step : 'projects')
+                                    }
+                                    handleSectionCollapse(id)
+                                }}
+                                onProjectAdded={() => setGuideStep('added')}
                                 onEntriesChanged={handleEntriesChanged}
                                 onEntryExpanded={handleEntryExpanded}
                                 onEntryUpdated={handleEntryUpdated}

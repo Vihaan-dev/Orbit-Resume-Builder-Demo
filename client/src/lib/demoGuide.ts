@@ -1,0 +1,1 @@
+export const SAMPLE_PROJECT_PROMPT = 'Built a React and Django library dashboard that lets staff search inventory and view weekly borrowing reports. Added CSV export and tested the API with 50 sample records.'
