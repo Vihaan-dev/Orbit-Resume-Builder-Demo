@@ -20,6 +20,7 @@ function App() {
     const [renderStatus, setRenderStatus] = useState<
         'idle' | 'loading' | 'success' | 'error'
     >('idle')
+    const [rendererWarming, setRendererWarming] = useState(false)
     const [pdfUrl, setPdfUrl] = useState<string | null>(null)
     const [latexCode, setLatexCode] = useState<string | null>(null)
 
@@ -40,17 +41,23 @@ function App() {
                     // Automatically compile and render the saved resume on first load
                     setRenderStatus('loading')
                     try {
-                        const result = await renderResume(resumeId)
+                        const result = await renderResume(resumeId, () => {
+                            if (!cancelled) setRendererWarming(true)
+                        }, () => !cancelled)
                         if (!cancelled) {
                             setPdfUrl(result.pdfUrl)
                             setLatexCode(result.latexCode)
+                            setRendererWarming(false)
                             setRenderStatus('success')
                         } else {
                             URL.revokeObjectURL(result.pdfUrl)
                         }
                     } catch (renderErr) {
                         console.error('[App] Initial render failed:', renderErr)
-                        if (!cancelled) setRenderStatus('error')
+                        if (!cancelled) {
+                            setRendererWarming(axios.isAxiosError(renderErr) && renderErr.response?.data?.error === 'renderer_warming')
+                            setRenderStatus('error')
+                        }
                     }
                 }
             } catch (err) {
@@ -104,18 +111,24 @@ function App() {
         if (!resumeId) return
         const requestId = ++latestRender.current
         setRenderStatus('loading')
+        setRendererWarming(false)
         try {
-            const result = await renderResume(resumeId)
+            const result = await renderResume(resumeId,
+                () => { if (requestId === latestRender.current) setRendererWarming(true) },
+                () => requestId === latestRender.current)
+
             if (requestId !== latestRender.current) {
                 URL.revokeObjectURL(result.pdfUrl)
                 return
             }
             setPdfUrl(result.pdfUrl)
             setLatexCode(result.latexCode)
+            setRendererWarming(false)
             setRenderStatus('success')
         } catch (err) {
             if (requestId !== latestRender.current) return
             console.error('[App] Render failed:', err)
+            setRendererWarming(axios.isAxiosError(err) && err.response?.data?.error === 'renderer_warming')
             setRenderStatus('error')
         }
     }
@@ -194,6 +207,8 @@ function App() {
                     pdfUrl={pdfUrl}
                     latexCode={latexCode}
                     renderStatus={renderStatus}
+                    rendererWarming={rendererWarming}
+                    onRetry={() => void handleRenderRequest()}
                     isExpanded={isViewerExpanded}
                     onToggleExpand={() =>
                         setIsViewerExpanded(!isViewerExpanded)

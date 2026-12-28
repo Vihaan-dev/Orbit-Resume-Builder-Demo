@@ -699,9 +699,20 @@ export interface RenderedResumeResponse {
 }
 
 export async function renderResume(
-    resumeId: string
+    resumeId: string,
+    onRendererWarming?: () => void,
+    isCurrent: () => boolean = () => true
 ): Promise<RenderedResumeResponse> {
-    const res = await APIInstance.post(`/api/resumes/${resumeId}/render/`)
+    let res
+    try {
+        res = await APIInstance.post(`/api/resumes/${resumeId}/render/`)
+    } catch (err: unknown) {
+        if (!axios.isAxiosError(err) || err.response?.data?.error !== 'renderer_warming' || !isCurrent()) throw err
+        onRendererWarming?.()
+        await new Promise((resolve) => setTimeout(resolve, 30000))
+        if (!isCurrent()) throw err
+        res = await APIInstance.post(`/api/resumes/${resumeId}/render/`)
+    }
 
     const pdfBase64 = res.data?.pdf
     const latexCode = res.data?.latex

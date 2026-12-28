@@ -7,6 +7,10 @@ import requests
 from django.conf import settings
 
 
+class RendererUnavailable(RuntimeError):
+    """The remote service may be starting or temporarily unreachable."""
+
+
 def compile_remote(latex, *, read_pdf):
     try:
         with requests.post(
@@ -15,6 +19,8 @@ def compile_remote(latex, *, read_pdf):
             json={"latex": latex, "read_pdf": read_pdf},
             timeout=(10, 110), allow_redirects=False, stream=True,
         ) as response:
+            if response.status_code in (502, 503, 504):
+                raise RendererUnavailable("PDF renderer is starting or temporarily unavailable.")
             if response.status_code != 200:
                 raise RuntimeError("The PDF renderer could not complete the request.")
             body = bytearray()
@@ -27,5 +33,7 @@ def compile_remote(latex, *, read_pdf):
         if read_pdf and not pdf.startswith(b"%PDF-"):
             raise ValueError("Expected PDF bytes")
         return pdf, output["log"]
+    except (requests.ConnectionError, requests.Timeout) as exc:
+        raise RendererUnavailable("PDF renderer is starting or temporarily unavailable.") from exc
     except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
         raise RuntimeError("The PDF renderer could not complete the request.") from exc

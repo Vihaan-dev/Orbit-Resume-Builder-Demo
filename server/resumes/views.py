@@ -2,6 +2,7 @@ import base64
 import logging
 
 from django.conf import settings
+from resume_builder.remote_tex import RendererUnavailable
 from django.db import transaction
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -226,6 +227,12 @@ class RenderResumeView(APIView):
             pdf_bytes = compile_latex(latex)
             pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
             return Response({"pdf": pdf_b64, "latex": latex})
+        except RendererUnavailable:
+            return Response(
+                {"error": "renderer_warming", "message": "The PDF renderer service is starting. Please wait about 30 seconds."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                headers={"Retry-After": "30"},
+            )
         except ValueError as exc:
             ldap_id = getattr(request.user, "username", "unknown")
             ip_address = get_client_ip(request)

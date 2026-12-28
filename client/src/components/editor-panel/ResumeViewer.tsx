@@ -61,6 +61,8 @@ interface ResumeViewerProps {
     pdfUrl: string | null
     latexCode: string | null
     renderStatus: 'idle' | 'loading' | 'success' | 'error'
+    rendererWarming?: boolean
+    onRetry?: () => void
     isExpanded: boolean
     onToggleExpand: () => void
 }
@@ -69,6 +71,8 @@ export default function ResumeViewer({
     pdfUrl,
     latexCode,
     renderStatus,
+    rendererWarming = false,
+    onRetry,
     isExpanded,
     onToggleExpand,
 }: ResumeViewerProps) {
@@ -128,10 +132,16 @@ export default function ResumeViewer({
                 onDownloadLatex={handleDownloadLatex}
             />
 
-            {renderStatus === 'error' && (
-                <ErrorMessage>
-                    Error rendering PDF. Check the console.
-                </ErrorMessage>
+            {rendererWarming && (
+                <div role="status" style={{ padding: '0.75rem 1rem', background: '#eef2ff', color: '#334477', borderRadius: '0.6rem', textAlign: 'center' }}>
+                    PDF renderer service is loading. Please wait about 30 seconds.
+                    {renderStatus === 'error' && onRetry && (
+                        <button type="button" onClick={onRetry} style={{ marginLeft: '0.75rem' }}>Try again</button>
+                    )}
+                </div>
+            )}
+            {renderStatus === 'error' && !rendererWarming && (
+                <ErrorMessage>Could not render the PDF. {onRetry && <button type="button" onClick={onRetry}>Try again</button>}</ErrorMessage>
             )}
 
             <CanvasContainer>
