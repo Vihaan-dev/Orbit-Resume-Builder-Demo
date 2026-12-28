@@ -24,7 +24,6 @@ import {
 } from '@dnd-kit/sortable'
 import { ChevronDown, ChevronUp, Pencil, GripHorizontal } from 'lucide-react'
 import ProjectModal from './modals/ProjectModal'
-import { SAMPLE_PROJECT_PROMPT } from '../../lib/demoGuide'
 import GithubModal from './modals/GithubModal'
 import type { Project, Repo } from '../../types/editor-panel/repos'
 import GithubAuthModal from './modals/GithubAuthModal'
@@ -82,7 +81,7 @@ const ResumeSection = ({
         try {
             const isDemoProject = import.meta.env.VITE_ORBIT_DEMO === 'true'
                 && section.sectionType.key === 'key_projects'
-            const newEntry = await addEntry(resumeId, section.id, isDemoProject ? SAMPLE_PROJECT_PROMPT : '')
+            const newEntry = await addEntry(resumeId, section.id)
             const localEntry: LocalEntry = {
                 ...toLocalEntry(newEntry),
                 isCollapsed: false,

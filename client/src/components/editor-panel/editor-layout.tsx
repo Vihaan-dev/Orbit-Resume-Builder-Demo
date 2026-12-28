@@ -335,18 +335,17 @@ const EditorPanel = ({
                             </>}
                             {guideStep === 'projects' && <>
                                 <strong>Add a project</strong>
-                                <p>Choose + Add Project, then Create Manually. We’ll provide sample notes.</p>
+                                <p>Choose + Add Project, then Create Manually. A sample will appear here.</p>
                             </>}
                             {guideStep === 'added' && <>
                                 <strong>Try the sample prompt</strong>
-                                <p>Edit the prefilled notes in your new project, then select Generate.</p>
-                                <p className="orbit-guide-sample">{SAMPLE_PROJECT_PROMPT}</p>
+                                <p>Copy the sample prompt, paste it into your new project, then select Generate.</p>
                                 <button type="button" onClick={async () => {
                                     try {
                                         await navigator.clipboard.writeText(SAMPLE_PROJECT_PROMPT)
                                         setCopyStatus('Copied')
                                     } catch {
-                                        setCopyStatus('Select the text to copy it.')
+                                        setCopyStatus('Clipboard unavailable. Check browser permissions.')
                                     }
                                 }}>Copy prompt</button>
                                 <span role="status">{copyStatus}</span>
